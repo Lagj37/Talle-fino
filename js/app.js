@@ -7,6 +7,7 @@
 const cfg = window.APP_CONFIG || {};
 const $app = document.getElementById('app');
 const $nav = document.getElementById('nav');
+const $tab = document.getElementById('tabbar');
 
 if (!cfg.SUPABASE_URL || cfg.SUPABASE_URL.includes('TU-PROYECTO') || !cfg.SUPABASE_ANON_KEY || cfg.SUPABASE_ANON_KEY === 'TU_ANON_KEY') {
   $app.innerHTML = '<div class="notice error wide"><h2>Falta configurar el sitio</h2><p>Abrí <code>js/config.js</code> y pegá la URL y la clave anon de tu proyecto de Supabase.</p></div>';
@@ -21,7 +22,7 @@ const sb = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY)
 const COMMISSION = Number(cfg.COMMISSION_PERCENT || 10);
 
 const CATEGORIES = ['Ropa', 'Calzado', 'Accesorios', 'Relojes y joyas', 'Cartas y TCG', 'Mangas y cómics',
-  'Figuras y coleccionables', 'Videojuegos', 'Cuidado personal', 'Otros'];
+  'Figuras y coleccionables', 'Videojuegos', 'Cuidado personal', 'Barbería', 'Otros'];
 
 const DOCS = {
   independiente: [
@@ -53,6 +54,16 @@ const dateAR = (d) => new Date(d).toLocaleString('es-AR', { dateStyle: 'short', 
 const isSeller = () => S.profile && (S.profile.role === 'empresa' || S.profile.role === 'independiente');
 const isAdmin = () => S.profile && S.profile.role === 'admin';
 const $ = (sel, root = document) => root.querySelector(sel);
+
+const ICONS = {
+  home: '<path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>',
+  grid: '<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/>',
+  pin: '<path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>',
+  scissors: '<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/><line x1="8.12" y1="8.12" x2="12" y2="12"/>',
+  cart: '<circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/>',
+  search: '<circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>'
+};
+const ico = (n) => `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n]}</svg>`;
 
 function toast(msg, type = '') {
   const box = document.getElementById('toasts');
@@ -204,20 +215,25 @@ function go(path) {
 
 /* ---------- Navegación ---------- */
 function renderNav() {
-  const n = S.cart.items.reduce((a, i) => a + i.qty, 0);
-  let html;
+  const n = S.cart.items.reduce((acc, i) => acc + i.qty, 0);
+  const cur = (location.hash.slice(1) || '/inicio').split('?')[0].split('/').filter(Boolean)[0] || 'inicio';
+  const link = (name, label) => `<a href="#/${name}"${cur === name ? ' aria-current="page"' : ''}>${label}</a>`;
   if (S.session && S.profile) {
-    html = '<a href="#/inicio">Inicio</a>';
-    if (S.profile.role === 'comprador') html += '<a href="#/pedidos">Mis pedidos</a>';
-    if (isSeller()) html += '<a href="#/mi-tienda">Mi tienda</a>';
-    if (isAdmin()) html += '<a href="#/admin">Admin</a>';
-    html += `<a href="#/carrito">Carrito${n ? ' (' + n + ')' : ''}</a>`;
-    html += '<a href="#/reportar">Reportar</a>';
+    let html = link('inicio', 'Inicio') + link('tiendas', 'Tiendas') + link('mapa', 'Mapa') + link('barberias', 'Barberías');
+    if (S.profile.role === 'comprador') html += link('pedidos', 'Mis pedidos');
+    if (isSeller()) html += link('mi-tienda', 'Mi tienda');
+    if (isAdmin()) html += link('admin', 'Admin');
+    html += link('carrito', 'Carrito' + (n ? ` (${n})` : ''));
+    html += link('reportar', 'Reportar');
     html += '<button type="button" class="link" id="btn-logout">Salir</button>';
+    $nav.innerHTML = html;
+    const tl = (name, label, icon) => `<a href="#/${name}"${cur === name ? ' aria-current="page"' : ''}>${ico(icon)}<span>${label}</span>${name === 'carrito' && n ? `<b class="nbadge">${n}</b>` : ''}</a>`;
+    $tab.innerHTML = tl('inicio', 'Inicio', 'home') + tl('tiendas', 'Tiendas', 'grid') + tl('mapa', 'Mapa', 'pin') + tl('barberias', 'Barbería', 'scissors') + tl('carrito', 'Carrito', 'cart');
+    $tab.hidden = false;
   } else {
-    html = '<a href="#/login">Ingresar</a><a href="#/registro">Crear cuenta</a>';
+    $nav.innerHTML = '<a href="#/login">Ingresar</a><a href="#/registro">Crear cuenta</a>';
+    $tab.innerHTML = ''; $tab.hidden = true;
   }
-  $nav.innerHTML = html;
 }
 
 document.getElementById('menu-btn').addEventListener('click', (e) => {
@@ -289,7 +305,11 @@ views.login = async () => {
     const btn = $('button[type=submit]'); btn.disabled = true;
     const { data, error } = await sb.auth.signInWithPassword({ email: $('#email').value.trim(), password: $('#pass').value });
     if (error) {
-      $('#msg').innerHTML = `<div class="notice error">${esc(error.message.includes('Email not confirmed') ? 'Confirmá tu email: te enviamos un enlace al registrarte.' : 'Email o contraseña incorrectos.')}</div>`;
+      const m = String(error.message || '');
+      const txt = m.includes('Email not confirmed') ? 'Confirmá tu email: te enviamos un enlace al registrarte.'
+        : m.includes('Invalid login credentials') ? 'Email o contraseña incorrectos.'
+        : 'No pudimos ingresar: ' + m;
+      $('#msg').innerHTML = `<div class="notice error">${esc(txt)}</div>`;
       btn.disabled = false; return;
     }
     S.session = data.session;
@@ -364,51 +384,74 @@ views.terminos = async () => {
   $app.innerHTML = `<div class="card wide">${TERMS_HTML}<a class="btn" href="#/inicio">Volver al inicio</a></div>`;
 };
 
-/* ---------- Inicio: guía + mapa + tiendas ---------- */
+/* ---------- Inicio ---------- */
+const storeCard = (s) => `<a class="scard" href="#/tienda/${esc(s.id)}">
+  <span class="scard-name">${esc(s.name)}</span>
+  <span class="chip tiny">${esc(s.category || 'Tienda')}</span>
+  <span class="tag">${esc(s.address)}, ${esc(s.city)}</span></a>`;
+
 views.inicio = async () => {
+  const { data, error } = await sb.from('stores').select('id,name,category,city,address')
+    .eq('status', 'approved').order('created_at', { ascending: false }).limit(6);
+  if (error) throw error;
+  const first = (S.profile.full_name || '').split(' ')[0];
+
+  $app.innerHTML = `
+  <section class="hero"><div class="hero-in">
+    <h1>Vestite fino.<br>Comprá local.</h1>
+    <p>${first ? 'Hola, ' + esc(first) + '. ' : ''}Ropa, accesorios, cartas, mangas y barberías de tu ciudad en un solo lugar. Mirá qué hay, cuánto sale y dónde queda.</p>
+    <div class="actions">
+      <a class="btn big" href="#/tiendas">${ico('grid')} Ver tiendas</a>
+      <a class="btn big ghost-light" href="#/mapa">${ico('pin')} Abrir el mapa</a>
+      <a class="btn big ghost-light" href="#/barberias">${ico('scissors')} Barberías</a>
+    </div></div></section>
+
+  <section aria-label="Rubros"><h2 style="margin-top:.5rem">Buscá por rubro</h2>
+    <div class="chips wrap">${CATEGORIES.map((c) => `<a class="chip" href="#/tiendas?cat=${encodeURIComponent(c)}">${esc(c)}</a>`).join('')}</div></section>
+
+  <section aria-label="Cómo usar Talle Fino"><h2>Cómo funciona</h2>
+    <div class="guide">
+      <div class="card"><h3>Para comprar</h3><ol>
+        <li>Buscá una tienda por rubro, producto o precio.</li>
+        <li>Mirá su catálogo y dónde queda el local.</li>
+        <li>Agregá al carrito y elegí envío o retiro.</li>
+        <li>Pagá con Mercado Pago y coordiná con la tienda.</li></ol></div>
+      <div class="card"><h3>Para vender</h3><ol>
+        <li>Creá tu cuenta como Empresa o Emprendedor independiente.</li>
+        <li>Completá tus datos y subí la documentación.</li>
+        <li>Cuando aprobemos tu tienda, conectá Mercado Pago.</li>
+        <li>Cargá tus productos. Se cobra ${COMMISSION}% por venta.</li></ol></div>
+      <div class="card"><h3>Comprá con cuidado</h3><ol>
+        <li>Pagá siempre dentro de la web, nunca por fuera.</li>
+        <li>Revisá la dirección y la info de envío de la tienda.</li>
+        <li>Talle Fino no se hace cargo de estafas: leé los <a href="#/terminos">términos</a>.</li>
+        <li>¿Algo raro? Usá <a href="#/reportar">Reportar un problema</a>.</li></ol></div>
+    </div></section>
+
+  <section aria-label="Tiendas nuevas"><div class="between"><h2>Tiendas nuevas</h2><a href="#/tiendas">Ver todas</a></div>
+    <div class="scards">${(data || []).map(storeCard).join('') || '<div class="empty">Todavía no hay tiendas publicadas.</div>'}</div></section>`;
+};
+
+/* ---------- Mapa ---------- */
+views.mapa = async () => {
   const { data, error } = await sb.from('stores')
     .select('id,name,description,category,city,address,lat,lng,kind,mp_connected')
     .eq('status', 'approved').order('name');
   if (error) throw error;
   S.stores = data || [];
-  const first = (S.profile.full_name || '').split(' ')[0];
 
   $app.innerHTML = `
-  <section class="hero">
-    <h1>Tiendas reales,<br>cerca tuyo.</h1>
-    <p>${first ? 'Hola, ' + esc(first) + '. ' : ''}Encontrá locales y emprendedores de ropa, accesorios, cartas, mangas y más. Mirá su catálogo, dónde queda cada uno y comprá desde acá.</p>
-  </section>
-
-  <section class="guide" aria-label="Cómo usar Talle Fino">
-    <div class="card"><h3>Para comprar</h3><ol>
-      <li>Buscá en el mapa o en la lista una tienda cerca tuyo.</li>
-      <li>Entrá a su catálogo: ves precios y dónde está el local.</li>
-      <li>Agregá productos al carrito y elegí envío o retiro.</li>
-      <li>Pagá con Mercado Pago. Coordiná la entrega con la tienda.</li></ol></div>
-    <div class="card"><h3>Para vender</h3><ol>
-      <li>Creá tu cuenta como Empresa o Emprendedor independiente.</li>
-      <li>Completá tus datos y subí la documentación de verificación.</li>
-      <li>Cuando aprobemos tu tienda, conectá Mercado Pago.</li>
-      <li>Cargá tus productos. Se cobra ${COMMISSION}% por venta.</li></ol></div>
-    <div class="card"><h3>Comprá con cuidado</h3><ol>
-      <li>Pagá siempre dentro de la web, nunca por fuera.</li>
-      <li>Revisá la dirección y la información de envío de la tienda.</li>
-      <li>Talle Fino no se hace cargo de estafas: leé los <a href="#/terminos">términos</a>.</li>
-      <li>¿Algo raro? Usá <a href="#/reportar">Reportar un problema</a>.</li></ol></div>
-  </section>
-
-  <section aria-label="Tiendas">
-    <h2>Encontrá una tienda</h2>
-    <div class="filters">
-      <div><label for="q" class="hint">Buscar por nombre, ciudad o rubro</label><input id="q" type="search" placeholder="Ej.: cartas, Salta, camperas"></div>
-      <div><label for="cat" class="hint">Rubro</label><select id="cat"><option value="">Todos</option>${categoryOptions()}</select></div>
-      <div style="align-self:end"><button class="btn ghost" type="button" id="near">Cerca de mí</button></div>
-    </div>
-    <div class="mapwrap">
-      <div id="map" role="application" aria-label="Mapa de tiendas"></div>
-      <div class="storelist" id="list"></div>
-    </div>
-  </section>`;
+  <h1 class="page-title">Mapa de tiendas</h1>
+  <p class="muted">Tocá un pin para ver la tienda, o usá “Cerca de mí” para ordenarlas por distancia.</p>
+  <div class="toolbar card"><div class="filters">
+    <div class="field" style="margin:0"><label for="q">Buscar</label><input id="q" type="search" placeholder="Nombre, ciudad o rubro"></div>
+    <div class="field" style="margin:0"><label for="cat">Rubro</label><select id="cat"><option value="">Todos</option>${categoryOptions()}</select></div>
+    <div style="align-self:end"><button class="btn ghost" type="button" id="near">${ico('pin')} Cerca de mí</button></div>
+  </div></div>
+  <div class="mapwrap">
+    <div id="map" role="application" aria-label="Mapa de tiendas"></div>
+    <div class="storelist" id="list"></div>
+  </div>`;
 
   const center = S.pos || cfg.DEFAULT_CENTER || [-24.78, -65.42];
   S.map = newMap($('#map'), center, 12);
@@ -428,19 +471,19 @@ views.inicio = async () => {
       mk.addTo(S.markers); byId[s.id] = mk;
     });
     $('#list').innerHTML = list.length ? list.map((s) => `
-      <button type="button" class="storeitem" data-focus="${esc(s.id)}">
+      <div class="storeitem" data-focus="${esc(s.id)}">
         <strong>${esc(s.name)}</strong>
         <span class="tag">${esc(s.category || 'Tienda')} · ${esc(s.city)}${s.dist != null ? ' · a ' + s.dist.toFixed(1) + ' km' : ''}</span>
         <span class="tag" style="display:block">${esc(s.address)}</span>
         <a href="#/tienda/${esc(s.id)}">Ver catálogo</a>
-      </button>`).join('') : '<div class="empty">No hay tiendas que coincidan todavía.</div>';
+      </div>`).join('') : '<div class="empty">No hay tiendas que coincidan.</div>';
   };
   draw();
 
   $app.oninput = (e) => { if (e.target.id === 'q') draw(); };
   $app.onchange = (e) => { if (e.target.id === 'cat') draw(); };
   $app.onclick = (e) => {
-    if (e.target.id === 'near') {
+    if (e.target.closest('#near')) {
       if (!navigator.geolocation) return toast('Tu navegador no permite usar la ubicación.', 'error');
       navigator.geolocation.getCurrentPosition((p) => {
         S.pos = [p.coords.latitude, p.coords.longitude];
@@ -454,6 +497,159 @@ views.inicio = async () => {
       if (s && byId[s.id]) { S.map.setView([s.lat, s.lng], 15); byId[s.id].openPopup(); $('#map').scrollIntoView({ behavior: 'smooth', block: 'center' }); }
     }
   };
+};
+
+/* ---------- Tiendas: búsqueda manual por rubro, producto y precio ---------- */
+views.tiendas = async () => {
+  const q0 = new URLSearchParams(location.hash.split('?')[1] || '');
+  const [r1, r2] = await Promise.all([
+    sb.from('stores').select('id,name,description,category,city,address,kind,mp_connected').eq('status', 'approved').order('name'),
+    sb.from('products').select('id,store_id,name,description,price,stock,category,image_path').eq('active', true).limit(1000)
+  ]);
+  if (r1.error) throw r1.error;
+  if (r2.error) throw r2.error;
+  const stores = r1.data || [];
+  const storeById = Object.fromEntries(stores.map((s) => [s.id, s]));
+  const allProds = (r2.data || []).filter((p) => storeById[p.store_id]).map((p) => ({ ...p, price: Number(p.price) }));
+  const f = { q: q0.get('q') || '', cat: q0.get('cat') || '', min: '', max: '', sort: 'name', view: 'tiendas' };
+
+  $app.innerHTML = `
+  <h1 class="page-title">Tiendas</h1>
+  <p class="muted">Buscá por nombre, rubro o producto, y filtrá por precio.</p>
+  <div class="toolbar card">
+    <div class="field" style="margin:0"><label for="q">¿Qué estás buscando?</label>
+      <div class="inputico">${ico('search')}<input id="q" type="search" placeholder="Ej.: campera, cartas, gorra, corte" autocomplete="off"></div></div>
+    <div><label>Rubro</label><div class="chips" id="chips"></div></div>
+    <div class="pricebox">
+      <div class="field"><label for="min">Precio desde ($)</label><input id="min" type="number" min="0" inputmode="numeric" placeholder="0"></div>
+      <div class="field"><label for="max">Precio hasta ($)</label><input id="max" type="number" min="0" inputmode="numeric" placeholder="Sin límite"></div>
+      <div class="field"><label for="sort">Ordenar por</label><select id="sort">
+        <option value="name">Nombre (A-Z)</option><option value="asc">Precio: menor a mayor</option><option value="desc">Precio: mayor a menor</option></select></div>
+      <button type="button" class="btn ghost" id="clear">Limpiar filtros</button>
+    </div>
+  </div>
+  <div class="tabs" id="tabs" role="tablist"></div>
+  <div id="results"></div>`;
+  $('#q').value = f.q;
+
+  const drawChips = () => {
+    $('#chips').innerHTML = `<button type="button" class="chip" data-cat="" aria-pressed="${f.cat === ''}">Todos</button>` +
+      CATEGORIES.map((c) => `<button type="button" class="chip" data-cat="${esc(c)}" aria-pressed="${f.cat === c}">${esc(c)}</button>`).join('');
+  };
+
+  const compute = () => {
+    const q = f.q.trim().toLowerCase();
+    const min = parseFloat(f.min), max = parseFloat(f.max);
+    const priceOn = !isNaN(min) || !isNaN(max);
+    const inRange = (p) => (isNaN(min) || p.price >= min) && (isNaN(max) || p.price <= max);
+    const has = (t) => String(t || '').toLowerCase().includes(q);
+    const catOk = (p) => !f.cat || storeById[p.store_id].category === f.cat || p.category === f.cat;
+
+    let ps = allProds.filter((p) => inRange(p) && catOk(p) && (!q || has(p.name) || has(p.description) || has(p.category)));
+    let ss = stores.filter((s) => {
+      if (f.cat && s.category !== f.cat && !allProds.some((p) => p.store_id === s.id && p.category === f.cat)) return false;
+      const storeText = !q || [s.name, s.city, s.category, s.description].some(has);
+      const hasRange = !priceOn || allProds.some((p) => p.store_id === s.id && inRange(p));
+      const hasMatch = ps.some((p) => p.store_id === s.id);
+      return (storeText && hasRange) || hasMatch;
+    });
+    const low = (id) => { const m = allProds.filter((p) => p.store_id === id); return m.length ? Math.min(...m.map((p) => p.price)) : null; };
+    if (f.sort === 'name') { ps.sort((a, b) => a.name.localeCompare(b.name, 'es')); }
+    else {
+      const dir = f.sort === 'asc' ? 1 : -1;
+      ps.sort((a, b) => (a.price - b.price) * dir);
+      ss.sort((a, b) => {
+        const x = low(a.id), y = low(b.id);
+        if (x === null) return 1; if (y === null) return -1;
+        return (x - y) * dir;
+      });
+    }
+    return { ss, ps, priceOn, q, low };
+  };
+
+  const draw = () => {
+    const { ss, ps, priceOn, q, low } = compute();
+    $('#tabs').innerHTML =
+      `<button type="button" role="tab" data-view="tiendas" aria-selected="${f.view === 'tiendas'}">Tiendas (${ss.length})</button>` +
+      `<button type="button" role="tab" data-view="productos" aria-selected="${f.view === 'productos'}">Productos (${ps.length})</button>`;
+    const emptyMsg = '<div class="empty"><h3>No encontramos resultados</h3><p>Probá con otra palabra, otro rubro o ampliá el rango de precio.</p></div>';
+    if (f.view === 'tiendas') {
+      $('#results').innerHTML = ss.length ? `<div class="scards">${ss.map((s) => {
+        const l = low(s.id);
+        const hits = (q || priceOn) ? ps.filter((p) => p.store_id === s.id).slice(0, 3) : [];
+        return `<a class="scard" href="#/tienda/${esc(s.id)}">
+          <span class="scard-name">${esc(s.name)}</span>
+          <span class="chip tiny">${esc(s.category || 'Tienda')}</span>
+          <span class="tag">${esc(s.address)}, ${esc(s.city)}</span>
+          ${l !== null ? `<span class="tag">Desde <span class="from">${money(l)}</span></span>` : ''}
+          ${hits.length ? `<span class="hits">${hits.map((p) => `<span class="hit"><span>${esc(p.name)}</span><strong>${money(p.price)}</strong></span>`).join('')}</span>` : ''}
+        </a>`;
+      }).join('')}</div>` : emptyMsg;
+    } else {
+      $('#results').innerHTML = ps.length ? `<div class="products">${ps.slice(0, 120).map((p) => {
+        const img = productImage(p.image_path), st = storeById[p.store_id];
+        return `<article class="product"><div class="img">${img ? `<img src="${esc(img)}" alt="${esc(p.name)}" loading="lazy">` : 'Sin foto'}</div>
+          <div class="body"><h3>${esc(p.name)}</h3><span class="price">${money(p.price)}</span>
+          <span class="tag">${esc(st.name)} · ${esc(st.city)}</span>
+          <a class="btn small" href="#/tienda/${esc(st.id)}">Ver en la tienda</a></div></article>`;
+      }).join('')}</div>` : emptyMsg;
+    }
+  };
+  drawChips(); draw();
+
+  $app.oninput = (e) => {
+    if (e.target.id === 'q') f.q = e.target.value;
+    else if (e.target.id === 'min') f.min = e.target.value;
+    else if (e.target.id === 'max') f.max = e.target.value;
+    else return;
+    draw();
+  };
+  $app.onchange = (e) => { if (e.target.id === 'sort') { f.sort = e.target.value; draw(); } };
+  $app.onclick = (e) => {
+    const chip = e.target.closest('[data-cat]');
+    if (chip) { f.cat = chip.dataset.cat; drawChips(); draw(); return; }
+    const tab = e.target.closest('[data-view]');
+    if (tab) { f.view = tab.dataset.view; draw(); return; }
+    if (e.target.closest('#clear')) {
+      Object.assign(f, { q: '', cat: '', min: '', max: '', sort: 'name' });
+      $('#q').value = ''; $('#min').value = ''; $('#max').value = ''; $('#sort').value = 'name';
+      drawChips(); draw();
+    }
+  };
+};
+
+/* ---------- Barberías ---------- */
+views.barberias = async () => {
+  const { data: shops, error } = await sb.from('stores').select('id,name,description,city,address,phone')
+    .eq('status', 'approved').eq('category', 'Barbería').order('name');
+  if (error) throw error;
+  let prods = [];
+  if (shops.length) {
+    const r = await sb.from('products').select('store_id,name,price').in('store_id', shops.map((s) => s.id)).eq('active', true).order('price');
+    prods = r.data || [];
+  }
+
+  $app.innerHTML = `
+  <h1 class="page-title">Barberías</h1>
+  <p class="muted">Cortes, barba y cuidado personal. Mirá los servicios, los precios y dónde queda cada barbería.</p>
+  <div class="toolbar card"><div class="field" style="margin:0"><label for="q">Buscar barbería</label>
+    <div class="inputico">${ico('search')}<input id="q" type="search" placeholder="Nombre o ciudad" autocomplete="off"></div></div></div>
+  <div id="results"></div>`;
+
+  const draw = () => {
+    const q = $('#q').value.trim().toLowerCase();
+    const list = shops.filter((s) => !q || [s.name, s.city, s.address].some((x) => String(x || '').toLowerCase().includes(q)));
+    $('#results').innerHTML = list.length ? `<div class="scards">${list.map((s) => {
+      const sv = prods.filter((p) => p.store_id === s.id).slice(0, 6);
+      return `<div class="scard"><span class="scard-name">${esc(s.name)}</span>
+        <span class="tag">${esc(s.address)}, ${esc(s.city)}${s.phone ? ' · ' + esc(s.phone) : ''}</span>
+        ${s.description ? `<span>${esc(s.description)}</span>` : ''}
+        <ul class="services">${sv.map((p) => `<li><span>${esc(p.name)}</span><strong>${money(p.price)}</strong></li>`).join('') || '<li class="muted">Todavía no cargó servicios.</li>'}</ul>
+        <a class="btn small" href="#/tienda/${esc(s.id)}">Ver servicios y precios</a></div>`;
+    }).join('')}</div>` : `<div class="empty"><h3>Todavía no hay barberías</h3><p>¿Tenés una? Creá tu cuenta como Empresa o Emprendedor y elegí el rubro “Barbería”.</p></div>`;
+  };
+  draw();
+  $app.oninput = (e) => { if (e.target.id === 'q') draw(); };
 };
 
 /* ---------- Tienda y catálogo ---------- */
@@ -486,7 +682,7 @@ views.tienda = async (id) => {
       <p><strong>Envío:</strong> ${esc(st.shipping_info || 'No informado. Consultá con la tienda.')}</p>
       <p><strong>Retiro en el local:</strong> ${esc(st.pickup_info || 'No informado. Consultá con la tienda.')}</p></div>
   </div>
-  <h2>Catálogo</h2>
+  <h2>${st.category === 'Barbería' ? 'Servicios y productos' : 'Catálogo'}</h2>
   <div class="products">${(prods || []).map((p) => {
     const img = productImage(p.image_path);
     return `<article class="product">
@@ -793,6 +989,7 @@ async function viewPanel() {
         : `<p>Para vender necesitás conectar tu cuenta de Mercado Pago. El dinero va directo a tu cuenta; Talle Fino retiene ${COMMISSION}% automáticamente.</p><button class="btn brass" id="connect">Conectar Mercado Pago</button>`}
     </div>
     <div class="card"><h3>${p ? 'Editar producto' : 'Nuevo producto'}</h3>
+      ${st.category === 'Barbería' ? '<div class="notice">Cargá tus <strong>servicios</strong> como productos (por ejemplo: Corte clásico, Perfilado de barba). En “Stock” poné cuántos turnos o cupos tenés disponibles.</div>' : ''}
       <form id="pf" novalidate>
         <div class="row two">
           <div class="field"><label for="pname">Nombre</label><input id="pname" type="text" maxlength="120" value="${esc(p ? p.name : '')}" required></div>
