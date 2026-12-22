@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://unpkg.com https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://*.supabase.co https://tile.openstreetmap.org https://*.tile.openstreetmap.org https://unpkg.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co; object-src 'none'; base-uri 'none'; form-action 'self'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="theme-color" content="#0E1A26">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Talle Fino">
+  <meta property="og:title" content="Talle Fino · Vestite fino. Comprá local.">
+  <meta property="og:description" content="Tiendas reales de ropa, calzado, accesorios, cartas, mangas y barberías. Mirá precios, talles, horarios y sacá turno online.">
+  <meta property="og:image" content="https://lagj37.github.io/Talle-fino/img/og.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+  <title>Talle Fino · Tiendas reales de accesorios para hombre</title>
+  <meta name="description" content="Encontrá tiendas reales de ropa, accesorios, cartas, mangas y barberías cerca tuyo, y comprá de forma segura.">
+  <link rel="icon" type="image/svg+xml" href="img/logo.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+  <link rel="stylesheet" href="css/styles.css">
+  <script src="js/theme.js"></script>
+</head>
+<body>
+  <a class="skip" href="#app">Saltar al contenido</a>
+  <header class="top">
+    <a class="brand" href="#/inicio" aria-label="Talle Fino, ir al inicio"><img src="img/logo.svg" alt="" width="38" height="38"><span class="brand-name">Talle Fino</span></a>
+    <div class="tools">
+      <a class="icon-btn" id="ig-btn" href="#" target="_blank" rel="noopener noreferrer" aria-label="Instagram de Talle Fino" hidden></a>
+      <button type="button" class="icon-btn" id="theme-btn" aria-label="Cambiar tema"></button>
+      <button type="button" class="menu-btn" id="menu-btn" aria-label="Abrir menú" aria-expanded="false">Menú</button>
+    </div>
+    <nav id="nav" class="nav" aria-label="Principal"></nav>
+  </header>
+
+  <main id="app" tabindex="-1"><div class="loading">Cargando…</div></main>
+
+  <footer class="foot">
+    <div class="foot-in">
+      <div class="foot-brand"><img src="img/logo.svg" alt="" width="44" height="44"><div><strong>Talle Fino</strong><p>Vestite fino. Comprá local.</p></div></div>
+      <nav class="foot-col" aria-label="Explorar"><h4>Explorar</h4><a href="#/tiendas">Tiendas</a><a href="#/mapa">Mapa</a><a href="#/barberias">Barberías</a><a href="#/ranking">Ranking</a></nav>
+      <nav class="foot-col" aria-label="Vender"><h4>Vender</h4><a href="#/ayuda">Cómo vender</a><a href="#/registro">Crear cuenta</a><a href="#/terminos">Términos y condiciones</a></nav>
+      <nav class="foot-col" aria-label="Ayuda"><h4>Ayuda</h4><a href="#/ayuda">Preguntas frecuentes</a><a href="#/reportar">Reportar un problema</a></nav>
+    </div>
+    <p class="foot-legal">Talle Fino conecta compradores con tiendas reales. Cada tienda es responsable de sus productos, precios, envíos y devoluciones. © 2026 Talle Fino · por LAGJ</p>
+  </footer>
+
+  <nav id="tabbar" class="tabbar" aria-label="Navegación rápida" hidden></nav>
+  <div id="toasts" class="toasts" aria-live="polite"></div>
+  <button type="button" id="totop" class="totop" aria-label="Volver arriba">↑</button>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script src="js/config.js"></script>
+  <script src="js/lib.js"></script>
+  <script src="js/views.js"></script>
+  <script src="js/panel.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
